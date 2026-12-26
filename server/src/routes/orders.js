@@ -306,20 +306,56 @@ router.patch('/:id/status', requireAuth, requireRole('owner', 'kitchen', 'staff'
   res.json({ order: updated });
 });
 
-// PATCH /api/orders/:id/payment — mark paid/pending (staff/owner, or customer confirming UPI ref)
+// PATCH /api/orders/:id/payment — mark paid/pending, save UTR ref, or upload/remove payment screenshot
 router.patch('/:id/payment', (req, res) => {
-  const { payment_status = 'paid', payment_method, payment_ref = '' } = req.body || {};
+  const { payment_status, payment_method, payment_ref, payment_screenshot } = req.body || {};
   const order = getOrderWithItems(req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found.' });
 
-  const nextStatus = payment_status === 'paid' ? 'paid' : 'pending';
-  const nextMethod = ['upi', 'cash', 'card'].includes(payment_method) ? payment_method : order.payment_method;
+  const nextStatus =
+    payment_status === 'paid' || payment_status === 'pending'
+      ? payment_status
+      : order.payment_status;
+  const nextMethod = ['upi', 'cash', 'card'].includes(payment_method)
+    ? payment_method
+    : order.payment_method;
+  const nextRef =
+    payment_ref !== undefined
+      ? String(payment_ref || '').trim().slice(0, 64)
+      : order.payment_ref || '';
+
+  let nextScreenshot = order.payment_screenshot || '';
+  let nextScreenshotAt = order.payment_screenshot_at || '';
+
+  if (payment_screenshot !== undefined) {
+    const raw = String(payment_screenshot || '');
+    if (raw === '') {
+      nextScreenshot = '';
+      nextScreenshotAt = '';
+    } else {
+      if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(raw)) {
+        return res.status(400).json({ error: 'Please upload a valid image file (PNG, JPG, WEBP, or GIF).' });
+      }
+      if (raw.length > 2.5 * 1024 * 1024) {
+        return res.status(400).json({ error: 'Screenshot is too large. Please upload a smaller image.' });
+      }
+      nextScreenshot = raw;
+      const now = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      nextScreenshotAt = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+    }
+  }
 
   db.prepare(`
     UPDATE orders
-    SET payment_status = ?, payment_method = ?, payment_ref = ?, updated_at = datetime('now', 'localtime')
+    SET payment_status = ?,
+        payment_method = ?,
+        payment_ref = ?,
+        payment_screenshot = ?,
+        payment_screenshot_at = ?,
+        updated_at = datetime('now', 'localtime')
     WHERE id = ?
-  `).run(nextStatus, nextMethod, String(payment_ref || order.payment_ref || '').slice(0, 64), order.id);
+  `).run(nextStatus, nextMethod, nextRef, nextScreenshot, nextScreenshotAt, order.id);
 
   const updated = getOrderWithItems(order.id);
   const io = req.app.get('io');

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Printer, Download, CheckCircle2, QrCode, Coffee, ShieldCheck } from 'lucide-react';
 import { api, formatDateTime, formatINR } from '../lib/api';
 import { useToast } from './Toast';
+import PaymentScreenshotUploader from './PaymentScreenshotUploader';
 
 export default function BillModal({ order, upi, cafe, onClose, onOrderUpdated }) {
   const { addToast } = useToast();
@@ -181,6 +182,12 @@ export default function BillModal({ order, upi, cafe, onClose, onOrderUpdated })
 
               {order.payment_status !== 'paid' ? (
                 <div className="no-print mt-3 w-full space-y-2">
+                  <PaymentScreenshotUploader
+                    order={order}
+                    onOrderUpdated={onOrderUpdated}
+                    variant="light"
+                    showUtrInput={false}
+                  />
                   <input
                     type="text"
                     placeholder="UTR / Transaction Ref (optional)"
@@ -198,8 +205,18 @@ export default function BillModal({ order, upi, cafe, onClose, onOrderUpdated })
                   </button>
                 </div>
               ) : (
-                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" /> Payment Verified {order.payment_ref ? `(${order.payment_ref})` : ''}
+                <div className="w-full mt-3 space-y-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4" /> Payment Verified {order.payment_ref ? `(${order.payment_ref})` : ''}
+                  </div>
+                  {order.payment_screenshot && (
+                    <PaymentScreenshotUploader
+                      order={order}
+                      onOrderUpdated={onOrderUpdated}
+                      variant="light"
+                      showUtrInput={false}
+                    />
+                  )}
                 </div>
               )}
             </div>

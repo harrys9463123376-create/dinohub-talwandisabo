@@ -76,9 +76,7 @@ function loadDb() {
 }
 
 function saveDb(db) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch { /* storage quota fallback */ }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
 function publicUser(u) {
@@ -533,6 +531,8 @@ export async function handleLocalApi(rawPath, options = {}) {
       payment_status: 'pending',
       payment_method: body.payment_method || 'upi',
       payment_ref: '',
+      payment_screenshot: '',
+      payment_screenshot_at: '',
       created_at: nowLocal(),
       updated_at: nowLocal(),
       items: lineItems,
@@ -583,11 +583,30 @@ export async function handleLocalApi(rawPath, options = {}) {
     const id = Number(ordPayMatch[1]);
     const order = db.orders.find((o) => o.id === id);
     if (!order) throw new Error('Order not found.');
-    order.payment_status = body.payment_status === 'paid' ? 'paid' : 'pending';
+    if (body.payment_status === 'paid' || body.payment_status === 'pending') {
+      order.payment_status = body.payment_status;
+    }
     if (body.payment_method) order.payment_method = body.payment_method;
-    if (body.payment_ref) order.payment_ref = String(body.payment_ref).slice(0, 64);
+    if (body.payment_ref !== undefined) order.payment_ref = String(body.payment_ref || '').trim().slice(0, 64);
+    if (body.payment_screenshot !== undefined) {
+      const raw = String(body.payment_screenshot || '');
+      if (raw === '') {
+        order.payment_screenshot = '';
+        order.payment_screenshot_at = '';
+      } else {
+        if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(raw)) {
+          throw new Error('Please upload a valid image file (PNG, JPG, WEBP, or GIF).');
+        }
+        order.payment_screenshot = raw;
+        order.payment_screenshot_at = nowLocal();
+      }
+    }
     order.updated_at = nowLocal();
-    saveDb(db);
+    try {
+      saveDb(db);
+    } catch {
+      throw new Error('Browser storage is full. Please try a smaller screenshot.');
+    }
     liveBus.emit('order:updated', order);
     liveBus.emit('order:status', order);
     return { order };

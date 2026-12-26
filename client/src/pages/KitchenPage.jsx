@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   ChefHat, Volume2, VolumeX, BellRing, Flame, CheckCircle2,
-  UtensilsCrossed, Clock, RefreshCw, Wifi, WifiOff
+  UtensilsCrossed, Clock, RefreshCw, Wifi, WifiOff, Image as ImageIcon
 } from 'lucide-react';
 import { api, formatTimeAgo, formatINR } from '../lib/api';
 import { useSocket } from '../context/SocketContext';
 import { playOrderChime } from '../lib/sound';
 import { useToast } from '../components/Toast';
+import { ScreenshotLightbox } from '../components/PaymentScreenshotUploader';
 
 const COLUMNS = [
   { id: 'new', title: 'New Order', color: 'border-amber-500/60', badge: 'bg-amber-500 text-[#1a100b]', icon: BellRing, next: 'preparing', nextLabel: 'Start Preparing' },
@@ -23,6 +24,7 @@ export default function KitchenPage() {
   const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [tick, setTick] = useState(0);
+  const [proofOrder, setProofOrder] = useState(null);
 
   const loadOrders = () => {
     api('/orders?limit=80')
@@ -236,9 +238,21 @@ export default function KitchenPage() {
 
                         {/* Footer */}
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#b88a63]/15">
-                          <span className="text-xs font-extrabold text-[#5c3723] dark:text-[#ecc97b]">
-                            {formatINR(order.grand_total)} · {order.payment_status.toUpperCase()}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-extrabold text-[#5c3723] dark:text-[#ecc97b]">
+                              {formatINR(order.grand_total)} · {order.payment_status.toUpperCase()}
+                            </span>
+                            {order.payment_screenshot && (
+                              <button
+                                type="button"
+                                onClick={() => setProofOrder(order)}
+                                className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-300 hover:bg-sky-500/30 cursor-pointer"
+                                title="View payment screenshot"
+                              >
+                                <ImageIcon className="h-3 w-3" /> Proof
+                              </button>
+                            )}
+                          </div>
                           {col.next && (
                             <button
                               onClick={() => updateStatus(order.id, col.next)}
@@ -256,6 +270,14 @@ export default function KitchenPage() {
             );
           })}
         </div>
+      )}
+
+      {proofOrder?.payment_screenshot && (
+        <ScreenshotLightbox
+          src={proofOrder.payment_screenshot}
+          order={proofOrder}
+          onClose={() => setProofOrder(null)}
+        />
       )}
     </div>
   );

@@ -31,7 +31,7 @@ const io = new Server(server, {
 app.set('io', io);
 
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '8mb' }));
 
 // Health check
 app.get('/api/health', (req, res) => {

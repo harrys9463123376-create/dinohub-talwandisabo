@@ -9,6 +9,7 @@ import { useSocket } from '../context/SocketContext';
 import { playStatusPing } from '../lib/sound';
 import { useToast } from '../components/Toast';
 import BillModal from '../components/BillModal';
+import PaymentScreenshotUploader from '../components/PaymentScreenshotUploader';
 
 const STEPS = [
   { id: 'new', label: 'New Order', desc: 'Received by café', icon: BellRing },
@@ -57,9 +58,14 @@ export default function OrderTrackPage() {
 
     const onStatus = (updatedOrder) => {
       if (updatedOrder.order_number === orderNumber) {
-        setData((prev) => (prev ? { ...prev, order: updatedOrder } : prev));
-        playStatusPing();
-        addToast(`Order status updated: ${updatedOrder.status.toUpperCase()}`, 'info');
+        setData((prev) => {
+          const statusChanged = prev?.order && prev.order.status !== updatedOrder.status;
+          if (statusChanged) {
+            playStatusPing();
+            addToast(`Order status updated: ${updatedOrder.status.toUpperCase()}`, 'info');
+          }
+          return prev ? { ...prev, order: updatedOrder } : prev;
+        });
       }
     };
     const onGlobalUpdate = (updatedOrder) => {
@@ -256,9 +262,21 @@ export default function OrderTrackPage() {
               <p className="text-[11px] opacity-70 mt-0.5">
                 Status:{' '}
                 <strong className={order.payment_status === 'paid' ? 'text-emerald-500' : 'text-amber-400'}>
-                  {order.payment_status.toUpperCase()}
+                  {order.payment_status === 'paid'
+                    ? 'PAID'
+                    : order.payment_screenshot
+                      ? 'SCREENSHOT UPLOADED'
+                      : 'PENDING'}
                 </strong>
               </p>
+
+              <PaymentScreenshotUploader
+                order={order}
+                onOrderUpdated={(updated) => setData((prev) => (prev ? { ...prev, order: updated } : prev))}
+                variant="card"
+                showUtrInput={true}
+              />
+
               <button
                 onClick={() => setShowBill(true)}
                 className="mt-4 w-full rounded-full border border-[#d4a44d]/50 py-2 text-xs font-bold hover:bg-[#d4a44d]/15 transition cursor-pointer"

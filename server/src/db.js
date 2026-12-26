@@ -89,6 +89,8 @@ function initSchema() {
       payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid')),
       payment_method TEXT NOT NULL DEFAULT 'upi' CHECK (payment_method IN ('upi', 'cash', 'card')),
       payment_ref TEXT DEFAULT '',
+      payment_screenshot TEXT DEFAULT '',
+      payment_screenshot_at TEXT DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
@@ -121,6 +123,15 @@ function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
   `);
+
+  // Safe migration for existing SQLite databases missing screenshot columns
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  if (!orderCols.includes('payment_screenshot')) {
+    db.exec("ALTER TABLE orders ADD COLUMN payment_screenshot TEXT DEFAULT '';");
+  }
+  if (!orderCols.includes('payment_screenshot_at')) {
+    db.exec("ALTER TABLE orders ADD COLUMN payment_screenshot_at TEXT DEFAULT '';");
+  }
 }
 
 function getSettingsMap() {

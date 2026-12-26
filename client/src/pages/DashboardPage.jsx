@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, UtensilsCrossed, ClipboardList, QrCode, Settings as SettingsIcon,
   TrendingUp, ShoppingBag, Clock, CheckCircle2, Plus, Pencil, Trash2,
-  Printer, Download, X, RefreshCw, Users, DollarSign, Save
+  Printer, Download, X, RefreshCw, Users, DollarSign, Save, Image as ImageIcon
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../components/Toast';
 import BillModal from '../components/BillModal';
+import { ScreenshotLightbox } from '../components/PaymentScreenshotUploader';
 
 const CHART_COLORS = ['#d4a44d', '#b88a63', '#7c4d32', '#ecc97b', '#5c3723', '#e9dcc8'];
 
@@ -49,6 +50,8 @@ export default function DashboardPage({ onSettingsUpdated }) {
   const [editingItem, setEditingItem] = useState(null);
   const [itemForm, setItemForm] = useState(EMPTY_ITEM);
   const [billModalData, setBillModalData] = useState(null);
+  const [proofOrder, setProofOrder] = useState(null);
+  const [markingPaid, setMarkingPaid] = useState(false);
   const [newTable, setNewTable] = useState({ table_number: '', label: '', capacity: 4, zone: 'Indoor' });
   const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', role: 'kitchen' });
 
@@ -182,6 +185,28 @@ export default function DashboardPage({ onSettingsUpdated }) {
       setBillModalData(data);
     } catch (err) {
       addToast(err.message, 'error');
+    }
+  };
+
+  const handleVerifyPaid = async (order) => {
+    if (!order) return;
+    setMarkingPaid(true);
+    try {
+      const res = await api(`/orders/${order.id}/payment`, {
+        method: 'PATCH',
+        body: {
+          payment_status: 'paid',
+          payment_method: order.payment_method,
+          payment_ref: order.payment_ref || '',
+        },
+      });
+      setProofOrder(res.order);
+      addToast(`Payment verified for ${order.order_number}`);
+      loadAll();
+    } catch (err) {
+      addToast(err.message, 'error');
+    } finally {
+      setMarkingPaid(false);
     }
   };
 
@@ -512,11 +537,23 @@ export default function DashboardPage({ onSettingsUpdated }) {
                       {formatINR(o.grand_total)}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                        o.payment_status === 'paid' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
-                      }`}>
-                        {o.payment_method} · {o.payment_status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          o.payment_status === 'paid' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                        }`}>
+                          {o.payment_method} · {o.payment_status}
+                        </span>
+                        {o.payment_screenshot && (
+                          <button
+                            type="button"
+                            onClick={() => setProofOrder(o)}
+                            className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-300 hover:bg-sky-500/30 cursor-pointer"
+                            title="View uploaded payment screenshot"
+                          >
+                            <ImageIcon className="h-3 w-3" /> Proof
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <select
@@ -898,7 +935,20 @@ export default function DashboardPage({ onSettingsUpdated }) {
           upi={billModalData.upi}
           cafe={billModalData.cafe}
           onClose={() => setBillModalData(null)}
-          onOrderUpdated={() => { setBillModalData(null); loadAll(); }}
+          onOrderUpdated={(updated) => {
+            setBillModalData((prev) => (prev ? { ...prev, order: updated } : null));
+            loadAll();
+          }}
+        />
+      )}
+
+      {proofOrder?.payment_screenshot && (
+        <ScreenshotLightbox
+          src={proofOrder.payment_screenshot}
+          order={proofOrder}
+          onClose={() => setProofOrder(null)}
+          onMarkPaid={() => handleVerifyPaid(proofOrder)}
+          markingPaid={markingPaid}
         />
       )}
     </div>
