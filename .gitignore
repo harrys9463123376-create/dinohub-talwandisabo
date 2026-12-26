@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Production build
+client/dist/
+
+# Environment secrets
+.env
+server/.env
+client/.env
+*.local
+
+# Local SQLite database files (auto-created & seeded on start)
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

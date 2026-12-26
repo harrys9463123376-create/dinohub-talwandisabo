@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  /* Café Brand Palette: Coffee Brown, Cream, Beige, Dark Chocolate, Warm Gold */
+  --color-espresso: #1a100b;
+  --color-chocolate: #261710;
+  --color-roast: #3b2316;
+  --color-coffee: #5c3723;
+  --color-mocha: #7c4d32;
+  --color-latte: #b88a63;
+  --color-gold: #d4a44d;
+  --color-gold-light: #ecc97b;
+  --color-beige: #e9dcc8;
+  --color-cream: #f8f1e6;
+  --color-ivory: #fffaf2;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: #f8f1e6;
+    color: #261710;
+    transition: background-color 0.35s ease, color 0.35s ease;
+    overflow-x: hidden;
+  }
+
+  html.dark body {
+    background-color: #140c08;
+    color: #f8f1e6;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(184, 138, 99, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 164, 77, 0.7);
+}
+
+/* Floating food animation keyframes */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) rotate(calc(var(--rot, 0deg) + 6deg));
+  }
+}
+
+@keyframes floatDrift {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(var(--rot, 0deg));
+  }
+  33% {
+    transform: translate3d(10px, -14px, 0) rotate(calc(var(--rot, 0deg) - 5deg));
+  }
+  66% {
+    transform: translate3d(-8px, -22px, 0) rotate(calc(var(--rot, 0deg) + 7deg));
+  }
+}
+
+@keyframes steamRise {
+  0% {
+    transform: translateY(0) scaleX(1);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-28px) scaleX(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseGold {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212, 164, 77, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(212, 164, 77, 0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pourCoffee {
+  0% {
+    height: 12%;
+  }
+  65% {
+    height: 82%;
+  }
+  100% {
+    height: 82%;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow var(--dur, 7s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+.animate-float-drift {
+  animation: floatDrift var(--dur, 9s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-gold {
+  animation: pulseGold 2.4s ease-in-out infinite;
+}
+
+.animate-steam {
+  animation: steamRise 2.2s ease-out infinite;
+}
+
+.animate-pour {
+  animation: pourCoffee 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.glass-card {
+  background: rgba(255, 250, 242, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(184, 138, 99, 0.25);
+}
+
+html.dark .glass-card {
+  background: rgba(38, 23, 16, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 164, 77, 0.16);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #ecc97b 0%, #d4a44d 50%, #b88035 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #e5bb67 0%, #d4a44d 55%, #b98230 100%);
+  color: #1a100b;
+  font-weight: 700;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(212, 164, 77, 0.55);
+  filter: brightness(1.06);
+}
+.btn-gold:active {
+  transform: translateY(0);
+}
+
+/* Interactive floating item hover boost */
+.floating-food-item {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
+}
+.floating-food-item:hover {
+  transform: scale(1.18) rotate(10deg) !important;
+  filter: drop-shadow(0 24px 28px rgba(212, 164, 77, 0.42));
+}
+
+/* Hide scrollbars on category chip strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Print styles for customer bill & QR sheet */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-area {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: 100% !important;
+  }
+}
