@@ -366,4 +366,15 @@ router.patch('/:id/payment', (req, res) => {
   res.json({ order: updated });
 });
 
+// DELETE /api/orders — owner clears all order history & frees all tables
+router.delete('/', requireAuth, requireRole('owner'), (req, res) => {
+  db.exec("DELETE FROM order_items; DELETE FROM orders; UPDATE cafe_tables SET status = 'available';");
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('order:updated', { cleared: true });
+    io.emit('tables:updated');
+  }
+  res.json({ cleared: true });
+});
+
 module.exports = router;

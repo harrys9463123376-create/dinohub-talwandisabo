@@ -11,7 +11,7 @@ import {
 } from '../data/seedData.js';
 import { liveBus } from './liveBus.js';
 
-const STORAGE_KEY = 'dineohub_vercel_db_v1';
+const STORAGE_KEY = 'dineohub_vercel_db_v2';
 
 const DEMO_USERS = [
   { id: 1, name: 'Café Owner', email: 'owner@dineohub.com', password: 'owner123', role: 'owner', created_at: '2026-12-01 10:00:00' },
@@ -421,6 +421,16 @@ export async function handleLocalApi(rawPath, options = {}) {
   // Analytics
   if (pathname === '/analytics/summary') {
     return computeAnalytics(db);
+  }
+
+  // Clear all orders (owner)
+  if (pathname === '/orders' && method === 'DELETE') {
+    db.orders = [];
+    db.tables.forEach((t) => { t.status = 'available'; });
+    saveDb(db);
+    liveBus.emit('order:updated', { cleared: true });
+    liveBus.emit('tables:updated');
+    return { cleared: true };
   }
 
   // Orders

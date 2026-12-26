@@ -210,6 +210,19 @@ export default function DashboardPage({ onSettingsUpdated }) {
     }
   };
 
+  const handleClearAllOrders = async () => {
+    if (!window.confirm('Clear ALL order history permanently? This cannot be undone.')) return;
+    try {
+      await api('/orders', { method: 'DELETE' });
+      localStorage.removeItem('doh_last_order');
+      setOrders([]);
+      addToast('All order history cleared!');
+      loadAll();
+    } catch (err) {
+      addToast(err.message, 'error');
+    }
+  };
+
   // Table actions
   const handleAddTable = async (e) => {
     e.preventDefault();
@@ -503,22 +516,42 @@ export default function DashboardPage({ onSettingsUpdated }) {
 
       {/* ==================== TAB 2: ORDERS ==================== */}
       {tab === 'orders' && (
-        <div className="glass-card rounded-3xl overflow-hidden shadow-md animate-fade-in-up">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-[#f1e6d6] dark:bg-[#261710] text-[11px] uppercase tracking-wider text-[#7c4d32] dark:text-[#d4a44d]">
-                <tr>
-                  <th className="px-4 py-3.5">Order #</th>
-                  <th className="px-4 py-3.5">Guest / Table</th>
-                  <th className="px-4 py-3.5">Items</th>
-                  <th className="px-4 py-3.5">Total</th>
-                  <th className="px-4 py-3.5">Payment</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#b88a63]/15">
-                {orders.map((o) => (
+        <div className="space-y-4 animate-fade-in-up">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-bold">Order History ({orders.length})</h2>
+            {user?.role === 'owner' && orders.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAllOrders}
+                className="inline-flex items-center gap-2 rounded-full border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-500/20 transition cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Clear All Orders
+              </button>
+            )}
+          </div>
+
+          <div className="glass-card rounded-3xl overflow-hidden shadow-md">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[#f1e6d6] dark:bg-[#261710] text-[11px] uppercase tracking-wider text-[#7c4d32] dark:text-[#d4a44d]">
+                  <tr>
+                    <th className="px-4 py-3.5">Order #</th>
+                    <th className="px-4 py-3.5">Guest / Table</th>
+                    <th className="px-4 py-3.5">Items</th>
+                    <th className="px-4 py-3.5">Total</th>
+                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#b88a63]/15">
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-14 text-center text-sm opacity-65">
+                        No orders yet. New customer orders will appear here automatically.
+                      </td>
+                    </tr>
+                  ) : orders.map((o) => (
                   <tr key={o.id} className="hover:bg-[#d4a44d]/5">
                     <td className="px-4 py-3 font-bold whitespace-nowrap">
                       {o.order_number}
@@ -579,6 +612,7 @@ export default function DashboardPage({ onSettingsUpdated }) {
               </tbody>
             </table>
           </div>
+        </div>
         </div>
       )}
 

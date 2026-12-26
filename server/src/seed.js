@@ -277,7 +277,7 @@ function seedDatabase({ forceReset = false } = {}) {
         `Table ${String(i).padStart(2, '0')}`,
         caps[i - 1],
         zones[i - 1],
-        i === 2 || i === 5 ? 'occupied' : 'available',
+        'available',
         token
       );
     }
@@ -294,124 +294,7 @@ function seedDatabase({ forceReset = false } = {}) {
     }
   }
 
-  // 7. Realistic Historical + Active Orders (past 28 days for rich analytics charts!)
-  const existingOrders = db.prepare('SELECT COUNT(*) as c FROM orders').get().c;
-  if (forceReset || existingOrders === 0) {
-    const allItems = db.prepare('SELECT * FROM menu_items').all();
-    const byName = new Map(allItems.map((it) => [it.name, it]));
-
-    const sampleOrderConfigs = [
-      { daysAgo: 0, minsAgo: 4, table: 2, type: 'dine_in', name: 'Riya Sharma', phone: '9876543210', status: 'new', pay: 'pending', method: 'upi', note: 'Extra crispy fries, less ice in cold coffee', items: [{ name: 'Cold Coffee', qty: 2 }, { name: 'Paneer-e Tandoori', qty: 1, variant: 'Medium', price: 350 }, { name: 'Peri Peri Fries', qty: 1 }] },
-      { daysAgo: 0, minsAgo: 12, table: 5, type: 'dine_in', name: 'Amanpreet Kaur', phone: '9812345678', status: 'preparing', pay: 'paid', method: 'upi', note: 'No jalapenos on pizza please', items: [{ name: 'Duo Feast Combo', qty: 1 }, { name: 'Oreo', qty: 2 }, { name: 'Choco Lava', qty: 2 }] },
-      { daysAgo: 0, minsAgo: 26, table: null, type: 'delivery', name: 'Karanvir Singh', phone: '9988776655', status: 'ready', pay: 'paid', method: 'upi', note: 'Ring bell at gate 2', items: [{ name: 'Supreme Squad', qty: 1, variant: 'Large', price: 550 }, { name: 'Stuffed Garlic Bread', qty: 1 }, { name: 'Blue Lagoon', qty: 2 }] },
-      { daysAgo: 0, minsAgo: 65, table: 3, type: 'dine_in', name: 'Prabhjot Gill', phone: '9877665544', status: 'served', pay: 'paid', method: 'upi', note: '', items: [{ name: 'Hot Coffee', qty: 2 }, { name: 'Cheese Corn Sandwich', qty: 1 }, { name: 'Cheese Maggi', qty: 1 }] },
-      { daysAgo: 0, minsAgo: 110, table: 7, type: 'dine_in', name: 'Neha Verma', phone: '9811223344', status: 'served', pay: 'paid', method: 'cash', note: '', items: [{ name: 'White Sauce', qty: 1 }, { name: 'Mint', qty: 2 }, { name: 'Loaded Nachos', qty: 1 }] },
-    ];
-
-    const poolNames = [
-      'Hot Coffee', 'Cold Coffee', 'Solo Melt', 'Paneer Makhani Zaika', 'Slice of Punjab',
-      'Paneer Palette', 'Veggie Garden', 'Aloo Tikki', 'Paneer Burger', 'Royal Burger',
-      'Cheese Corn Sandwich', 'Paneer Wrap', 'White Sauce', 'Mix Pasta', 'Cheese Maggi',
-      'Loaded Nachos', 'Peri Peri Fries', 'Cheese Fries', 'Stuffed Garlic Bread', 'Choco Lava',
-      'Chocolate', 'Oreo', 'Mint', 'Blue Lagoon', 'Solo Saver Combo', 'Duo Feast Combo',
-      'Friends Squad Combo', 'Veg. Maggi', 'Paneer Salad', 'Black Coffee',
-    ];
-    const guestNames = ['Harman', 'Jaspreet', 'Mehak', 'Rohan', 'Tanvi', 'Manpreet', 'Ishaan', 'Sukhman', 'Diya', 'Kabir', 'Ananya', 'Gaurav'];
-
-    // Generate 42 historical orders across the last 28 days
-    for (let d = 1; d <= 28; d++) {
-      const count = d <= 7 ? (d % 2 === 0 ? 3 : 2) : (d % 3 === 0 ? 2 : 1);
-      for (let k = 0; k < count; k++) {
-        const picked = [];
-        const itemCount = 2 + ((d + k) % 3);
-        for (let j = 0; j < itemCount; j++) {
-          const nm = poolNames[(d * 5 + k * 7 + j * 3) % poolNames.length];
-          if (byName.has(nm)) {
-            picked.push({ name: nm, qty: 1 + ((d + j) % 2) });
-          }
-        }
-        sampleOrderConfigs.push({
-          daysAgo: d,
-          minsAgo: 60 + k * 140,
-          table: (d + k) % 4 === 0 ? null : ((d + k) % 10) + 1,
-          type: (d + k) % 4 === 0 ? 'takeaway' : 'dine_in',
-          name: guestNames[(d + k) % guestNames.length],
-          phone: '',
-          status: 'served',
-          pay: 'paid',
-          method: (d + k) % 3 === 0 ? 'cash' : (d + k) % 5 === 0 ? 'card' : 'upi',
-          note: '',
-          items: picked,
-        });
-      }
-    }
-
-    const insertOrder = db.prepare(`
-      INSERT INTO orders (
-        order_number, table_number, order_type, customer_name, customer_phone,
-        delivery_address, special_instructions, subtotal, discount_pct, discount_amount,
-        tax_rate, tax_amount, grand_total, status, payment_status, payment_method, payment_ref,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    const insertOrderItem = db.prepare(`
-      INSERT INTO order_items (order_id, menu_item_id, name, variant_label, addons_json, unit_price, quantity, line_total, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    sampleOrderConfigs.forEach((cfg, idx) => {
-      const ts = new Date(Date.now() - (cfg.daysAgo * 86400000 + cfg.minsAgo * 60000));
-      const pad = (n) => String(n).padStart(2, '0');
-      const isoLocal = `${ts.getFullYear()}-${pad(ts.getMonth() + 1)}-${pad(ts.getDate())} ${pad(ts.getHours())}:${pad(ts.getMinutes())}:${pad(ts.getSeconds())}`;
-      const orderNumber = `DOH-${String(ts.getFullYear()).slice(-2)}${pad(ts.getMonth() + 1)}${pad(ts.getDate())}-${String(1000 + idx)}`;
-
-      const lineItems = cfg.items.map((it) => {
-        const mi = byName.get(it.name);
-        if (!mi) return null;
-        const unit = it.price || Number(mi.price);
-        return {
-          menu_item_id: mi.id,
-          name: mi.name,
-          variant_label: it.variant || '',
-          addons_json: '[]',
-          unit_price: unit,
-          quantity: it.qty,
-          line_total: unit * it.qty,
-          notes: '',
-        };
-      }).filter(Boolean);
-
-      if (lineItems.length === 0) return;
-
-      const bill = calculateBill({ items: lineItems, discountPct: idx % 7 === 0 ? 5 : 0, taxRate: 5 });
-      const res = insertOrder.run(
-        orderNumber,
-        cfg.table,
-        cfg.type,
-        cfg.name,
-        cfg.phone,
-        cfg.type === 'delivery' ? 'Near Yadavindra College Gate, Rama Road' : '',
-        cfg.note,
-        bill.subtotal,
-        bill.discount_pct,
-        bill.discount_amount,
-        bill.tax_rate,
-        bill.tax_amount,
-        bill.grand_total,
-        cfg.status,
-        cfg.pay,
-        cfg.method,
-        cfg.pay === 'paid' && cfg.method === 'upi' ? `UPI${100000 + idx * 731}` : '',
-        isoLocal,
-        isoLocal
-      );
-
-      for (const li of lineItems) {
-        insertOrderItem.run(res.lastInsertRowid, li.menu_item_id, li.name, li.variant_label, li.addons_json, li.unit_price, li.quantity, li.line_total, li.notes);
-      }
-    });
-  }
-
+  // 7. Start with clean empty order history (no demo orders seeded)
   console.log('[Seed] Dine-O-Hub database ready:', {
     users: db.prepare('SELECT COUNT(*) as c FROM users').get().c,
     categories: db.prepare('SELECT COUNT(*) as c FROM categories').get().c,
