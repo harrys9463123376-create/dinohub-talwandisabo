@@ -1,159 +1,194 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  Coffee, ShoppingBag, Sun, Moon, Menu as MenuIcon, X,
-  LayoutDashboard, ChefHat, QrCode, LogOut, ClipboardList
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Sun, Moon, QrCode, LogOut, ChefHat, LayoutDashboard } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
-export default function Navbar() {
+export default function Navbar({ settings }) {
   const { theme, toggleTheme } = useTheme();
   const { totals, setIsOpen, tableNumber, activeOrderNumber } = useCart();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [bump, setBump] = useState(false);
+  const [prevCount, setPrevCount] = useState(totals.count);
+  const location = useLocation();
   const navigate = useNavigate();
 
-  const navLinkClass = ({ isActive }) =>
-    `relative text-sm font-medium transition-colors duration-200 ${
-      isActive
-        ? 'text-[#d4a44d]'
-        : 'text-[#3b2316] dark:text-[#e9dcc8]/90 hover:text-[#d4a44d]'
-    }`;
+  const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (totals.count > prevCount) {
+      setBump(true);
+      const t = setTimeout(() => setBump(false), 450);
+      setPrevCount(totals.count);
+      return () => clearTimeout(t);
+    }
+    setPrevCount(totals.count);
+  }, [totals.count]);
+
+  const hour = new Date().getHours();
+  const isOpenNow = hour >= 11 && hour < 22;
+
+  const closeMobile = () => setMobileOpen(false);
+
+  const goSection = (hash) => {
+    closeMobile();
+    if (!isHome) {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    } else {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-[#b88a63]/25 bg-[#fffaf2]/85 dark:bg-[#140c08]/85 backdrop-blur-xl transition-colors">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#e5bb67] to-[#9b6c27] text-[#1a100b] shadow-lg shadow-[#d4a44d]/20 transition-transform group-hover:scale-105">
-            <Coffee className="h-5 w-5" />
-          </div>
-          <div className="leading-tight">
-            <span className="block font-display text-lg font-bold tracking-wide text-[#261710] dark:text-[#f8f1e6]">
-              Dine-O-Hub
+    <>
+      <header className={`no-print site-header ${scrolled || !isHome ? 'is-scrolled' : ''}`} id="siteHeader">
+        <div className="dino-container nav-inner">
+          <Link to="/" className="brand" aria-label="Dine-O-Hub Home">
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+                <line x1="6" y1="2" x2="6" y2="4" />
+                <line x1="10" y1="2" x2="10" y2="4" />
+                <line x1="14" y1="2" x2="14" y2="4" />
+              </svg>
             </span>
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#b88a63] dark:text-[#d4a44d]">
-              Food That Gets You
+            <span className="brand-text">
+              <span className="brand-name">{(settings?.cafe_name || 'DINE-O-HUB').toUpperCase()}</span>
+              <span className="brand-sub">{settings?.tagline || 'Food That Gets You'}</span>
             </span>
-          </div>
-        </Link>
+          </Link>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-7">
-          <NavLink to="/" className={navLinkClass}>Home</NavLink>
-          <NavLink to="/menu" className={navLinkClass}>Menu</NavLink>
-          <NavLink
-            to={activeOrderNumber ? `/track/${activeOrderNumber}` : '/track'}
-            className={navLinkClass}
-          >
-            Track Order
-          </NavLink>
-          <NavLink to="/kitchen" className={navLinkClass}>
-            <span className="inline-flex items-center gap-1.5">
-              <ChefHat className="h-4 w-4" /> Kitchen
-            </span>
-          </NavLink>
-          <NavLink to="/dashboard" className={navLinkClass}>
-            <span className="inline-flex items-center gap-1.5">
-              <LayoutDashboard className="h-4 w-4" /> Dashboard
-            </span>
-          </NavLink>
-        </nav>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {tableNumber && (
-            <Link
-              to={`/menu?table=${tableNumber}`}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#d4a44d]/50 bg-[#d4a44d]/15 px-3 py-1 text-xs font-bold text-[#7c4d32] dark:text-[#ecc97b]"
-              title="Detected from Table QR"
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              Table {String(tableNumber).padStart(2, '0')}
+          <nav className="nav-links" aria-label="Primary Navigation">
+            <button type="button" onClick={() => goSection('home')} className={`nav-link cursor-pointer bg-transparent border-0 ${isHome ? 'is-active' : ''}`}>Home</button>
+            <button type="button" onClick={() => goSection('coffee')} className="nav-link cursor-pointer bg-transparent border-0">Coffee</button>
+            <Link to="/menu" className={`nav-link ${location.pathname === '/menu' ? 'is-active' : ''}`}>Menu</Link>
+            <button type="button" onClick={() => goSection('combos')} className="nav-link cursor-pointer bg-transparent border-0">Combos</button>
+            <Link to={activeOrderNumber ? `/track/${activeOrderNumber}` : '/track'} className={`nav-link ${location.pathname.startsWith('/track') ? 'is-active' : ''}`}>Track</Link>
+            <Link to="/kitchen" className={`nav-link inline-flex items-center gap-1 ${location.pathname === '/kitchen' ? 'is-active' : ''}`}>
+              <ChefHat className="h-3.5 w-3.5" /> Kitchen
             </Link>
-          )}
+            <Link to="/dashboard" className={`nav-link inline-flex items-center gap-1 ${location.pathname === '/dashboard' ? 'is-active' : ''}`}>
+              <LayoutDashboard className="h-3.5 w-3.5" /> Admin
+            </Link>
+          </nav>
 
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle dark/light mode"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#b88a63]/30 bg-[#f8f1e6] dark:bg-[#261710] text-[#5c3723] dark:text-[#ecc97b] transition hover:border-[#d4a44d]"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <div className="nav-actions">
+            {tableNumber ? (
+              <Link
+                to={`/menu?table=${tableNumber}`}
+                className="status-pill"
+                title="Active Table QR"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                <span>Table {String(tableNumber).padStart(2, '0')}</span>
+              </Link>
+            ) : (
+              <span className={`status-pill ${isOpenNow ? '' : 'is-closed'}`} aria-live="polite">
+                <span className="status-dot" />
+                <span>{isOpenNow ? 'Open · Till 10 PM' : 'Opens 11 AM'}</span>
+              </span>
+            )}
 
-          {/* Cart Button */}
-          <button
-            onClick={() => setIsOpen(true)}
-            className="relative flex items-center gap-2 rounded-full btn-gold px-3.5 py-2 text-xs sm:text-sm cursor-pointer"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Cart</span>
-            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1a100b] px-1.5 text-[11px] font-bold text-[#ecc97b]">
-              {totals.count}
-            </span>
-          </button>
-
-          {user ? (
             <button
-              onClick={() => { logout(); navigate('/'); }}
-              title={`Logout (${user.role})`}
-              className="hidden lg:flex h-9 items-center gap-1.5 rounded-full border border-[#b88a63]/30 px-3 text-xs font-semibold text-[#5c3723] dark:text-[#e9dcc8] hover:border-[#d4a44d]"
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle dark/light mode"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-card)] text-[var(--ink)] hover:border-[var(--caramel)] transition cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="capitalize">{user.role}</span>
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-[#e8b37a]" /> : <Moon className="h-4 w-4" />}
             </button>
-          ) : (
-            <Link
-              to="/login"
-              className="hidden lg:inline-flex items-center rounded-full border border-[#b88a63]/40 px-3.5 py-1.5 text-xs font-semibold text-[#3b2316] dark:text-[#e9dcc8] hover:border-[#d4a44d] hover:text-[#d4a44d] transition"
-            >
-              Staff Login
-            </Link>
-          )}
 
-          {/* Mobile Drawer Trigger */}
-          <button
-            onClick={() => setMobileOpen((v) => !v)}
-            className="md:hidden flex h-9 w-9 items-center justify-center rounded-full border border-[#b88a63]/30 text-[#3b2316] dark:text-[#f8f1e6]"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
-          </button>
+            <button
+              className={`bag-trigger ${bump ? 'is-bump' : ''}`}
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Open order bag"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span className="hidden sm:inline">Order</span>
+              <span className="bag-count">{totals.count}</span>
+            </button>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => { logout(); navigate('/'); }}
+                title={`Logout (${user.role})`}
+                className="hidden xl:flex h-9 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 text-xs font-bold text-[var(--ink)] hover:border-[var(--caramel)] cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="capitalize">{user.role}</span>
+              </button>
+            )}
+
+            <button
+              className="mobile-menu-btn"
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Navigation Drawer */}
+      <div className={`no-print mobile-nav ${mobileOpen ? 'is-open' : ''}`} aria-hidden={!mobileOpen}>
+        <div className="mobile-nav-backdrop" onClick={closeMobile} />
+        <div className="mobile-nav-panel">
+          <div className="mobile-nav-head">
+            <span className="brand-name">DINE-O-HUB</span>
+            <button className="icon-close" type="button" onClick={closeMobile} aria-label="Close menu">&times;</button>
+          </div>
+          <div className="mobile-nav-links">
+            <button type="button" className="text-left bg-transparent border-0 cursor-pointer" onClick={() => goSection('home')}>Home</button>
+            <button type="button" className="text-left bg-transparent border-0 cursor-pointer" onClick={() => goSection('coffee')}>Coffee Bar</button>
+            <Link to="/menu" onClick={closeMobile}>Full Digital Menu</Link>
+            <button type="button" className="text-left bg-transparent border-0 cursor-pointer" onClick={() => goSection('combos')}>Combo Offers</button>
+            <Link to={activeOrderNumber ? `/track/${activeOrderNumber}` : '/track'} onClick={closeMobile}>Track Your Order</Link>
+            <Link to="/kitchen" onClick={closeMobile}>Kitchen Order Screen</Link>
+            <Link to="/dashboard" onClick={closeMobile}>Owner Dashboard</Link>
+            {user ? (
+              <button type="button" className="text-left bg-transparent border-0 text-red-500 cursor-pointer" onClick={() => { logout(); closeMobile(); navigate('/'); }}>
+                Logout ({user.role})
+              </button>
+            ) : (
+              <Link to="/login" onClick={closeMobile}>Staff / Owner Login</Link>
+            )}
+          </div>
+          <div style={{ marginTop: 'auto', display: 'grid', gap: '0.65rem' }}>
+            <a className="btn btn-primary" href={`tel:+91${(settings?.phone_primary || '7717552505').replace(/\D/g, '')}`}>
+              Call {settings?.phone_primary || '77175-52505'}
+            </a>
+            <a className="btn btn-outline" href={`tel:+91${(settings?.phone_secondary || '6239952505').replace(/\D/g, '')}`}>
+              Call {settings?.phone_secondary || '62399-52505'}
+            </a>
+          </div>
         </div>
       </div>
-
-      {/* Mobile Dropdown */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-[#b88a63]/20 bg-[#fffaf2] dark:bg-[#1a100b] px-4 py-4 space-y-2 animate-fade-in-up">
-          {tableNumber && (
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#d4a44d]/40 bg-[#d4a44d]/15 px-3 py-1 text-xs font-bold text-[#7c4d32] dark:text-[#ecc97b]">
-              <QrCode className="h-3.5 w-3.5" /> Active Table {String(tableNumber).padStart(2, '0')}
-            </div>
-          )}
-          <Link onClick={() => setMobileOpen(false)} to="/" className="block rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#d4a44d]/10">Home</Link>
-          <Link onClick={() => setMobileOpen(false)} to="/menu" className="block rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#d4a44d]/10">Digital Menu</Link>
-          <Link onClick={() => setMobileOpen(false)} to={activeOrderNumber ? `/track/${activeOrderNumber}` : '/track'} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#d4a44d]/10">
-            <ClipboardList className="h-4 w-4 text-[#d4a44d]" /> Track Order
-          </Link>
-          <Link onClick={() => setMobileOpen(false)} to="/kitchen" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#d4a44d]/10">
-            <ChefHat className="h-4 w-4 text-[#d4a44d]" /> Kitchen Display
-          </Link>
-          <Link onClick={() => setMobileOpen(false)} to="/dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#d4a44d]/10">
-            <LayoutDashboard className="h-4 w-4 text-[#d4a44d]" /> Owner Dashboard
-          </Link>
-          {user ? (
-            <button onClick={() => { logout(); setMobileOpen(false); navigate('/'); }} className="w-full text-left rounded-xl px-3 py-2 text-sm font-medium text-red-500 hover:bg-red-500/10">
-              Logout ({user.role})
-            </button>
-          ) : (
-            <Link onClick={() => setMobileOpen(false)} to="/login" className="block rounded-xl px-3 py-2 text-sm font-semibold text-[#d4a44d] hover:bg-[#d4a44d]/10">
-              Owner / Staff Login
-            </Link>
-          )}
-        </div>
-      )}
-    </header>
+    </>
   );
 }

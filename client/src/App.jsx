@@ -26,7 +26,7 @@ export default function App() {
       .then((res) => setSettings(res.settings))
       .catch(() => setSettings({ cafe_name: 'Dine-O-Hub', tagline: 'Food That Gets You', tax_rate: 5 }));
 
-    const timer = setTimeout(() => setSplashDone(true), 850);
+    const timer = setTimeout(() => setSplashDone(true), 700);
     return () => clearTimeout(timer);
   }, []);
 
@@ -41,14 +41,15 @@ export default function App() {
     return () => socket.off('settings:updated', handler);
   }, [socket]);
 
+  const isHome = location.pathname === '/';
   const hideFooter = location.pathname.startsWith('/kitchen');
 
   return (
     <ToastProvider>
       {!splashDone && <LoadingScreen />}
       <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1">
+        <Navbar settings={settings} />
+        <main className={`flex-1 ${isHome ? '' : 'pt-[76px]'}`}>
           <Routes>
             <Route path="/" element={<HomePage settings={settings} />} />
             <Route path="/menu" element={<MenuPage />} />
