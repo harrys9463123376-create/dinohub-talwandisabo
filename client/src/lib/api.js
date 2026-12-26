@@ -1,10 +1,30 @@
+import { handleLocalApi } from './localBackend';
+
 const API_BASE = '/api';
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+// Automatically detect whether the Express backend is available.
+// On Vercel (non-localhost with no separate API URL), seamlessly use browser-side backend.
+let forceLocalMode =
+  import.meta.env.VITE_DEMO_MODE === 'true' ||
+  (!IS_LOCAL_HOST && !import.meta.env.VITE_API_URL);
+
+export function isLocalMode() {
+  return forceLocalMode;
+}
 
 export function getToken() {
   return localStorage.getItem('doh_token') || '';
 }
 
 export async function api(path, options = {}) {
+  if (forceLocalMode) {
+    return handleLocalApi(path, options);
+  }
+
+  const base = import.meta.env.VITE_API_URL || API_BASE;
   const token = getToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -12,17 +32,33 @@ export async function api(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  try {
+    const res = await fetch(`${base}${path}`, {
+      ...options,
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    // If static host returns HTML (SPA rewrite) instead of JSON API, fall back cleanly to local backend
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      forceLocalMode = true;
+      return handleLocalApi(path, options);
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data;
+  } catch (err) {
+    // Only fall back on genuine network failure (no server reachable)
+    if (err instanceof TypeError) {
+      forceLocalMode = true;
+      return handleLocalApi(path, options);
+    }
+    throw err;
   }
-  return data;
 }
 
 export function formatINR(amount) {

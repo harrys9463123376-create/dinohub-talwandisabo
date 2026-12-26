@@ -24,6 +24,19 @@ A modern, premium, fully functional café management website built for **Dine-O-
   - Live configuration for UPI ID, GST %, default discount %, timings, address & staff accounts.
 - **Customer Experience**: Real-time order status tracker (`/track`), live customer reviews & ratings form, free delivery checkout option, responsive mobile/tablet/desktop layout, SEO meta tags, and animated coffee-pour loading screen.
 
+## 🚀 Deploy on Vercel (1-Click Ready!)
+
+This repository includes [`vercel.json`](vercel.json) and a **dual-mode backend**:
+- **Local (`npm start`)**: Uses the full Node.js + Express + SQLite + Socket.IO server (`http://localhost:5000`).
+- **Vercel**: Automatically builds `client/dist` and switches seamlessly to a full-featured browser backend (`localStorage` + real in-browser **QRCode** generation for tables & UPI payments + `BroadcastChannel` real-time order sync across open tabs — so Menu, Cart, Order Tracking, Kitchen Display bell chime, Analytics Dashboard, Menu CRUD, Table QRs, and Billing all work immediately on Vercel!).
+
+To deploy:
+1. Go to [vercel.com/new](https://vercel.com/new) and import this GitHub repo.
+2. Leave **Root Directory** as `./` (`vercel.json` handles install, build, output directory `client/dist`, and SPA rewrites automatically).
+3. Click **Deploy**!
+
+*(Optional: If you later host `server/` separately on Render/Railway, add `VITE_API_URL=https://your-api-url.com` in Vercel Environment Variables to connect directly to the live server.)*
+
 ## 🛠️ Tech Stack
 
 - **Frontend**: React 18, Vite, Tailwind CSS v4, React Router, Lucide Icons, Recharts, Socket.IO Client
