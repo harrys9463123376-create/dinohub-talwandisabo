@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Coffee, Lock, Mail, ArrowRight, ShieldCheck, ChefHat, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -10,8 +11,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [email, setEmail] = useState('owner@dineohub.com');
-  const [password, setPassword] = useState('owner123');
+  const [email, setEmail] = useState(isSupabaseConfigured ? '' : 'owner@dineohub.com');
+  const [password, setPassword] = useState(isSupabaseConfigured ? '' : 'owner123');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -85,38 +86,40 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Demo role quick pills */}
-        <div className="mt-7 border-t border-[#b88a63]/20 pt-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-center text-[#b88a63] dark:text-[#d4a44d] mb-3">
-            Quick Fill Demo Accounts
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => quickFill('owner@dineohub.com', 'owner123')}
-              className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
-            >
-              <LayoutDashboard className="h-4 w-4 text-[#d4a44d]" />
-              Owner
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill('kitchen@dineohub.com', 'kitchen123')}
-              className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
-            >
-              <ChefHat className="h-4 w-4 text-[#d4a44d]" />
-              Kitchen
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill('staff@dineohub.com', 'staff123')}
-              className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
-            >
-              <ShieldCheck className="h-4 w-4 text-[#d4a44d]" />
-              Staff
-            </button>
+        {/* Demo role quick pills (hidden when connected to Supabase Cloud Auth) */}
+        {!isSupabaseConfigured && (
+          <div className="mt-7 border-t border-[#b88a63]/20 pt-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-center text-[#b88a63] dark:text-[#d4a44d] mb-3">
+              Quick Fill Demo Accounts
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => quickFill('owner@dineohub.com', 'owner123')}
+                className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
+              >
+                <LayoutDashboard className="h-4 w-4 text-[#d4a44d]" />
+                Owner
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill('kitchen@dineohub.com', 'kitchen123')}
+                className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
+              >
+                <ChefHat className="h-4 w-4 text-[#d4a44d]" />
+                Kitchen
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill('staff@dineohub.com', 'staff123')}
+                className="flex flex-col items-center gap-1 rounded-xl border border-[#b88a63]/30 p-2.5 text-[10px] font-bold hover:border-[#d4a44d] hover:bg-[#d4a44d]/10 transition cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#d4a44d]" />
+                Staff
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

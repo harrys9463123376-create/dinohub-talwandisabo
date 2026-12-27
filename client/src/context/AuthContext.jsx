@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 const AuthContext = createContext();
 
@@ -11,9 +12,43 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem('doh_token')));
+  const [loading, setLoading] = useState(
+    Boolean(isSupabaseConfigured || localStorage.getItem('doh_token'))
+  );
 
   useEffect(() => {
+    if (isSupabaseConfigured && supabase) {
+      let active = true;
+      api('/auth/me')
+        .then((res) => {
+          if (!active) return;
+          setUser(res.user);
+          localStorage.setItem('doh_user', JSON.stringify(res.user));
+        })
+        .catch(() => {
+          if (!active) return;
+          localStorage.removeItem('doh_token');
+          localStorage.removeItem('doh_user');
+          setUser(null);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          localStorage.removeItem('doh_token');
+          localStorage.removeItem('doh_user');
+          setUser(null);
+        }
+      });
+
+      return () => {
+        active = false;
+        sub?.subscription?.unsubscribe();
+      };
+    }
+
     const token = localStorage.getItem('doh_token');
     if (!token) {
       setLoading(false);
@@ -43,7 +78,10 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
     localStorage.removeItem('doh_token');
     localStorage.removeItem('doh_user');
     setUser(null);

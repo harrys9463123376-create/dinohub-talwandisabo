@@ -53,6 +53,11 @@ export default function KitchenPage() {
     };
 
     const onUpdated = (order) => {
+      if (order?.cleared) {
+        setOrders([]);
+        addToast('Order queue cleared.', 'info');
+        return;
+      }
       setOrders((prev) => prev.map((o) => (o.id === order.id ? order : o)));
     };
 

@@ -1,18 +1,28 @@
 import { handleLocalApi } from './localBackend';
+import { isSupabaseConfigured } from './supabaseClient';
+import { handleSupabaseApi } from './supabaseBackend';
 
 const API_BASE = '/api';
 const IS_LOCAL_HOST =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-// Automatically detect whether the Express backend is available.
-// On Vercel (non-localhost with no separate API URL), seamlessly use browser-side backend.
+// Priority:
+// 1. Supabase Cloud DB (when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are configured)
+// 2. Express + SQLite API (localhost or VITE_API_URL)
+// 3. Browser localStorage fallback (standalone static preview)
 let forceLocalMode =
-  import.meta.env.VITE_DEMO_MODE === 'true' ||
-  (!IS_LOCAL_HOST && !import.meta.env.VITE_API_URL);
+  !isSupabaseConfigured &&
+  (import.meta.env.VITE_DEMO_MODE === 'true' || (!IS_LOCAL_HOST && !import.meta.env.VITE_API_URL));
+
+export function getBackendMode() {
+  if (isSupabaseConfigured) return 'supabase';
+  if (forceLocalMode) return 'local';
+  return 'express';
+}
 
 export function isLocalMode() {
-  return forceLocalMode;
+  return getBackendMode() === 'local';
 }
 
 export function getToken() {
@@ -20,6 +30,10 @@ export function getToken() {
 }
 
 export async function api(path, options = {}) {
+  if (isSupabaseConfigured) {
+    return handleSupabaseApi(path, options);
+  }
+
   if (forceLocalMode) {
     return handleLocalApi(path, options);
   }
@@ -39,7 +53,6 @@ export async function api(path, options = {}) {
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
 
-    // If static host returns HTML (SPA rewrite) instead of JSON API, fall back cleanly to local backend
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
       forceLocalMode = true;
@@ -52,7 +65,6 @@ export async function api(path, options = {}) {
     }
     return data;
   } catch (err) {
-    // Only fall back on genuine network failure (no server reachable)
     if (err instanceof TypeError) {
       forceLocalMode = true;
       return handleLocalApi(path, options);
